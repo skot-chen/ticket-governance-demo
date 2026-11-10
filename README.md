@@ -2,13 +2,13 @@
 
 > **11字段标准化 → 三维度分析（时长/类型/办法）→ 4项KPI → P0/P1/P2优先级矩阵 → PDCA闭环**。基于 2026-08 仿真 30 单（SLA 24h，人均 7.5 单，超时率 33.3%），方法与模板可直接复用到真实工单池。
 
-[在线看板 Demo](https://scottchen123.github.io/ticket-governance-demo/dashboard/) · [Excel 模板](template/工单治理模板.xlsx) · [下载 Windows exe](https://github.com/scottchen123/ticket-governance-demo/releases)
+[在线看板 Demo](https://skot-chen.github.io/ticket-governance-demo/dashboard/) · [Excel 模板](template/工单治理模板.xlsx) · [下载 Windows exe](https://github.com/skot-chen/ticket-governance-demo/releases)
 
 ---
 
 ## 快速开始
 
-1. **打开在线看板**：访问 [在线地址](https://scottchen123.github.io/ticket-governance-demo/dashboard/)，等待图表加载。
+1. **打开在线看板**：访问 [在线地址](https://skot-chen.github.io/ticket-governance-demo/dashboard/)，等待图表加载。
 2. **准备数据**：下载 `data/sample_30.xlsx` 查看示例，或下载 `template/工单治理模板.xlsx` 填入真实工单。
 3. **导入 Excel**：把 Excel 文件拖入看板，或点击上传区域，页面会在浏览器本地读取并计算。
 4. **查看分析**：按月份、产品、处理人筛选，查看 KPI、时长、类型、处理办法和优先级看板。
@@ -27,7 +27,7 @@ python3 -m http.server 8080
 
 ### Windows exe
 
-从 [GitHub Releases](https://github.com/scottchen123/ticket-governance-demo/releases) 下载 Windows 安装包。安装后打开 `ticket-governance-demo` 即可使用同一套看板。
+从 [GitHub Releases](https://github.com/skot-chen/ticket-governance-demo/releases) 下载 Windows 安装包。安装后打开 `ticket-governance-demo` 即可使用同一套看板。
 
 本地构建桌面版：
 
@@ -72,7 +72,7 @@ ticket-governance-demo/
 
 GitHub Actions 会发布看板、样例数据和 Excel 模板。在线地址：
 
-`https://scottchen123.github.io/ticket-governance-demo/dashboard/`
+`https://skot-chen.github.io/ticket-governance-demo/dashboard/`
 
 仓库首次启用 Pages 时，请在 Settings → Pages 中将 Source 设为 **GitHub Actions**。
 
