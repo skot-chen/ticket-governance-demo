@@ -4,6 +4,8 @@
 
 [在线看板 Demo](https://skot-chen.github.io/ticket-governance-demo/dashboard/) · [Excel 模板](template/工单治理模板.xlsx) · [下载 Windows exe](https://github.com/skot-chen/ticket-governance-demo/releases)
 
+**中 / EN**：右上角按钮切换中英文（English: [English dashboard](https://skot-chen.github.io/ticket-governance-demo/dashboard/?lang=en) · [English template](template/ticket_template_en.xlsx)）。
+
 ---
 
 ## 快速开始

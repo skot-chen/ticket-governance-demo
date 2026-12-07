@@ -22,12 +22,18 @@
         ]
       },
       {
-        "from": "../data/sample_30.xlsx",
-        "to": "data/sample_30.xlsx"
+        "from": "../data",
+        "to": "data",
+        "filter": [
+          "*.xlsx"
+        ]
       },
       {
-        "from": "../template/工单治理模板.xlsx",
-        "to": "template/工单治理模板.xlsx"
+        "from": "../template",
+        "to": "template",
+        "filter": [
+          "*.xlsx"
+        ]
       }
     ],
     "files": [

@@ -114,3 +114,33 @@ test('page has no interview notes or private paths', () => {
   const html = fs.readFileSync(path.join(root, 'dashboard/index.html'), 'utf8');
   assert.doesNotMatch(html, /面试|逐字稿|\/output\/|cdn\.|alert\(/);
 });
+
+test('English: same sample in English gives the same numbers, English text and sheet names', async () => {
+  global.TG_SAMPLE_EN = undefined;
+  delete require.cache[require.resolve('../dashboard/sample.js')];
+  require('../dashboard/sample.js');
+  TG.setLang('en');
+  try {
+    const r = TG.readTickets(global.TG_SAMPLE_EN.sheets);
+    assert.equal(r.tickets.length, 30);
+    const s = TG.compute(r.tickets);
+    assert.equal(s.over, 5);
+    assert.equal(Math.round(s.slaRate * 10) / 10, 83.3);
+    assert.equal(s.cats[0].name, 'Slow performance');
+    const zh = TG.compute(TG.readTickets(global.TG_SAMPLE.sheets).tickets);
+    assert.equal(s.bugN, zh.bugN);
+    assert.equal(s.selfN, zh.selfN);
+    const text = JSON.stringify([TG.insights(s), TG.priorities(s), TG.goals(s), TG.suggestions(s)]);
+    assert.doesNotMatch(text, /[一-鿿]/);
+    assert.deepEqual(TG.exportSheets(s, r.tickets).map((x) => x.name), ['Overview', 'Categories', 'Resolutions', 'Actions', 'Over SLA']);
+    const back = TG.readTickets(await X.readXlsx(fs.readFileSync(path.join(root, 'data/sample_30_en.xlsx'))));
+    assert.equal(back.tickets.length, 30);
+    assert.match(TG.readTickets(sheet([['a', 'b']])).problems[0], /No ticket sheet/);
+  } finally { TG.setLang('zh'); }
+});
+
+test('page: every data-en element has text, and the language button exists', () => {
+  const html = fs.readFileSync(path.join(root, 'dashboard/index.html'), 'utf8');
+  assert.match(html, /id="langBtn"/);
+  for (const m of html.matchAll(/data-en="([^"]*)"/g)) assert.ok(m[1].trim() && !/[一-鿿]/.test(m[1]), 'bad data-en: ' + m[1]);
+});
