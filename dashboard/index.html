@@ -1,573 +1,366 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>工单治理工作流 Demo - 工单治理看板 v2</title>
-<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<title>工单治理看板 · Ticket Governance</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231e4a78'/><path d='M8 22V14M14 22V9M20 22v-6M26 22V12' stroke='white' stroke-width='3' stroke-linecap='round'/></svg>">
 <style>
-:root{--main:#1e4a78;--line:#e2e8f0;--bg:#f1f5f9;--ok:#16a34a;--warn:#ea580c;--bad:#dc2626}
+:root{--main:#1e4a78;--line:#e2e8f0;--bg:#f1f5f9;--ok:#16a34a;--warn:#ea580c;--bad:#dc2626;--muted:#64748b}
 *{box-sizing:border-box}body{margin:0;font-family:"PingFang SC","Microsoft YaHei",-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:#1e293b;-webkit-font-smoothing:antialiased}
 a{color:var(--main)}
-.header{background:linear-gradient(135deg,#0f2a4a 0%,#1e4a78 55%,#2d6fa3 100%);color:#fff;padding:22px 28px 18px;position:relative;overflow:hidden}
-.header::after{content:"工单治理 · 仿真演示";position:absolute;right:18px;top:14px;border:1px solid rgba(255,255,255,.7);padding:4px 10px;border-radius:999px;font-size:11px;letter-spacing:.5px;opacity:.9}
-.header h1{margin:0;font-size:20px;letter-spacing:.5px;font-weight:800}
-.header .sub{margin:6px 0 0;opacity:.88;font-size:12px;line-height:1.6}
+.header{background:linear-gradient(135deg,#0f2a4a 0%,#1e4a78 55%,#2d6fa3 100%);color:#fff;padding:22px 28px 18px}
+.header h1{margin:0;font-size:21px;letter-spacing:.5px;font-weight:800}
+.header .sub{margin:6px 0 0;opacity:.88;font-size:12.5px;line-height:1.6}
 .header .meta{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
-.badge{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);padding:4px 8px;border-radius:999px;font-size:11px}
+.badge{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);padding:4px 9px;border-radius:999px;font-size:11.5px}
+.badge.data{background:#fff;color:var(--main);font-weight:700}
 .toolbar{margin:14px 28px 0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.toolbar label{font-size:11px;color:#64748b}
-.toolbar select{border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12px;background:#fff;min-width:130px}
-.toolbar .btn{margin-left:auto;display:flex;gap:8px}
-.btn-primary{background:var(--main);color:#fff;border:0;padding:8px 14px;border-radius:8px;font-size:12px;cursor:pointer}
-.btn-ghost{background:#fff;border:1px solid var(--line);padding:8px 12px;border-radius:8px;font-size:12px;cursor:pointer}
-.watermark{position:fixed;right:18px;bottom:18px;background:rgba(15,42,74,.08);border:1px dashed rgba(15,42,74,.15);padding:8px 12px;border-radius:10px;font-size:11px;color:#334155;backdrop-filter:blur(2px);z-index:9}
-/* 跑道 */
+.toolbar .fld{display:inline-flex;align-items:center;gap:6px}
+.toolbar label{font-size:12px;color:var(--muted)}
+.toolbar select{border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;background:#fff;min-width:130px}
+.toolbar .btn{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.btn-primary{background:var(--main);color:#fff;border:0;padding:8px 14px;border-radius:8px;font-size:13px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn-ghost{background:#fff;border:1px solid var(--line);color:#1e293b;padding:8px 12px;border-radius:8px;font-size:13px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn-ghost:hover{border-color:var(--main)}
 .track{margin:16px 28px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
-.track-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-.track-head h3{margin:0;font-size:13px;color:var(--main)}
-.track-head span{font-size:11px;color:#64748b}
-.rail{position:relative;height:4px;background:#e2e8f0;border-radius:999px;margin:0 6px}
-.rail i{position:absolute;left:0;top:0;height:100%;width:42%;background:linear-gradient(90deg,var(--main),#38bdf8);border-radius:999px}
-.steps5{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:12px}
-.step5{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;position:relative}
+.track-head{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.track-head h3{margin:0;font-size:14px;color:var(--main)}
+.track-head span{font-size:12px;color:var(--muted)}
+.steps5{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.step5{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px}
 .step5 .dot{width:28px;height:28px;border-radius:50%;background:var(--main);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
-.step5.active{border-color:#38bdf8;box-shadow:0 4px 14px rgba(56,189,248,.18);background:#fff}
-.step5 h4{margin:8px 0 4px;font-size:12px;color:var(--main)}
-.step5 p{margin:0;font-size:11px;line-height:1.6;color:#475569}
-/* KPI */
+.step5 h4{margin:8px 0 4px;font-size:13px;color:var(--main)}
+.step5 p{margin:0;font-size:12px;line-height:1.6;color:#475569}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:14px 28px}
 .kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
-.kpi.main{padding:12px 14px;display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center;border-color:#fecaca}
-.kpi .label{font-size:11px;color:#64748b;letter-spacing:.3px}
-.kpi .val{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:26px;font-weight:800;color:var(--main);margin:4px 0}
-.kpi .sub{font-size:11px;color:#64748b;line-height:1.4}
-.kpi.main .chart{width:110px;height:110px}
-.kpi.muted{opacity:.95}
+.kpi .label{font-size:12px;color:var(--muted);letter-spacing:.3px}
+.kpi .val{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:28px;font-weight:800;color:var(--main);margin:4px 0}
+.kpi .val small{font-size:12px;color:var(--muted);font-weight:600}
+.kpi .sub{font-size:12px;color:#475569;line-height:1.55;margin-top:2px}
+.kpi.sla{display:flex;gap:12px;align-items:center}
 .bar{height:6px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-top:8px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#1e4a78,#38bdf8)}
-.alert{margin-top:8px;font-size:11px;padding:6px 8px;border-radius:8px}
-.alert-warn{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412}
-.alert-ok{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534}
-/* 三维度 */
+.note{margin-top:8px;font-size:12px;padding:6px 8px;border-radius:8px}
+.note.warn{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412}
+.note.ok{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin:14px 28px}
 .card{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
-.card h4{margin:0;padding:11px 14px;background:#f8fafc;border-bottom:1px solid var(--line);font-size:12px;color:var(--main);display:flex;align-items:center;justify-content:space-between}
-.card h4 small{font-weight:400;color:#64748b;font-size:11px}
-.chart-box{height:170px;padding:8px 6px 0}
-.table{width:100%;border-collapse:collapse;font-size:11px}
+.card h4{margin:0;padding:11px 14px;background:#f8fafc;border-bottom:1px solid var(--line);font-size:13px;color:var(--main);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card h4 small{font-weight:400;color:var(--muted);font-size:12px}
+.chart-box{padding:10px 12px 4px}
+.chart-box svg{display:block;width:100%;height:auto}
+.table{width:100%;border-collapse:collapse;font-size:12px}
 .table th{background:var(--main);color:#fff;padding:7px 6px;text-align:center;font-weight:600}
 .table td{padding:6px 6px;text-align:center;border-bottom:1px solid #f1f5f9}
 .table tr:nth-child(even){background:#f8fafc}
-.insight{padding:8px 12px;font-size:11px;color:#475569;background:#f8fafc;border-top:1px solid var(--line);line-height:1.5}
-/* 改进矩阵 */
-.matrix{margin:0 28px;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.matrix h4{margin:0;padding:11px 14px;background:#f8fafc;border-bottom:1px solid var(--line);font-size:12px;color:var(--main)}
+.table tr.hot{background:#fff7ed}
+.insight{margin-top:auto;padding:9px 12px;font-size:12.5px;color:#334155;background:#f8fafc;border-top:1px solid var(--line);line-height:1.6}
+.insight b{color:#c2410c}
+.section{margin:14px 28px;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.section>h4{margin:0;padding:11px 14px;background:#f8fafc;border-bottom:1px solid var(--line);font-size:13px;color:var(--main)}
+.section>h4 small{font-weight:400;color:var(--muted)}
 .kanban{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:14px}
-.kcard{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff;transition:transform .15s, box-shadow .15s}
-.kcard:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(15,42,74,.08)}
-.kcard .top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.tag{font-size:10px;font-weight:700;padding:3px 7px;border-radius:999px;border:1px solid}
-.tag-p0{background:#fee2e2;color:#b91c1c;border-color:#fecaca}
-.tag-p1{background:#fef3c7;color:#92400e;border-color:#fde68a}
-.tag-p2{background:#dcfce7;color:#166534;border-color:#bbf7d0}
-.status{margin-left:auto;font-size:10px;padding:3px 7px;border-radius:999px;background:#f1f5f9;color:#475569;border:1px solid var(--line)}
-.kcard h5{margin:0 0 6px;font-size:12px;color:#0f172a}
-.kcard p{margin:0;font-size:11px;color:#475569;line-height:1.5}
-.kcard .meta{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:#64748b}
+.kcard{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff;display:flex;flex-direction:column;gap:6px}
+.kcard .top{display:flex;align-items:center;gap:8px}
+.tag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;border:1px solid}
+.tag-P0{background:#fee2e2;color:#b91c1c;border-color:#fecaca}
+.tag-P1{background:#fef3c7;color:#92400e;border-color:#fde68a}
+.tag-P2{background:#dcfce7;color:#166534;border-color:#bbf7d0}
+.kcard h5{margin:0;font-size:14px;color:#0f172a}
+.kcard p{margin:0;font-size:12px;color:#475569;line-height:1.55}
+.kcard .act{color:#0f172a}
+.kcard .meta{margin-top:auto;display:flex;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--muted)}
 .kcard .meta span{background:#f8fafc;border:1px solid var(--line);padding:3px 6px;border-radius:6px}
-.progress{height:6px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-top:10px}
-.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--main),#22c55e)}
-.before-after{margin:14px 28px;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.before-after h4{margin:0;padding:11px 14px;background:#f8fafc;border-bottom:1px solid var(--line);font-size:12px;color:var(--main)}
-.ba-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0}
+.ba-grid{display:grid;grid-template-columns:repeat(3,1fr)}
 .ba{padding:14px;border-right:1px solid var(--line);text-align:center}
 .ba:last-child{border-right:0}
-.ba .big{font-family:"JetBrains Mono",monospace;font-size:20px;font-weight:800}
-.ba .label{font-size:11px;color:#64748b;margin-top:4px}
-.ba .delta{font-size:11px;margin-top:6px;padding:3px 7px;border-radius:999px;display:inline-block}
-.delta-down{background:#dcfce7;color:#166534;border:1px solid #bbf7d0}
-.delta-up{background:#fee2e2;color:#b91c1c;border:1px solid #fecaca}
+.ba .big{font-family:"JetBrains Mono",monospace;font-size:21px;font-weight:800}
+.ba .big span{color:var(--ok)}
+.ba .label{font-size:12px;color:var(--muted);margin-top:4px}
+.ba .how{font-size:11.5px;margin-top:6px;padding:3px 8px;border-radius:999px;display:inline-block;background:#f1f5f9;color:#475569}
 .extras{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 28px}
-.extra{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;border-left:4px solid var(--main)}
-.extra h5{margin:0 0 6px;font-size:12px}
-.extra p{margin:0;font-size:11px;color:#475569;line-height:1.5}
-.footer{padding:14px 28px;color:#94a3b8;font-size:11px;text-align:center;line-height:1.6}
+.extra{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;border-left:4px solid var(--main)}
+.extra:nth-child(2){border-left-color:var(--ok)}.extra:nth-child(3){border-left-color:#ca8a04}.extra:nth-child(4){border-left-color:#7c3aed}
+.extra h5{margin:0 0 6px;font-size:13px}
+.extra p{margin:0;font-size:12.5px;color:#475569;line-height:1.6}
+.footer{padding:16px 28px 40px;color:#94a3b8;font-size:12px;text-align:center;line-height:1.6}
+.product-bar{margin:14px 28px 0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.product-bar .cta{display:flex;gap:8px;flex-wrap:wrap}
+.upload-zone{flex:1;min-width:280px;border:1.5px dashed #93c5fd;background:#f0f9ff;border-radius:10px;padding:14px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:.15s}
+.upload-zone.drag{border-color:#1e4a78;background:#e0f2fe}
+.upload-zone .icon{width:36px;height:36px;border-radius:8px;background:#1e4a78;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.upload-zone .hint{font-size:13px;line-height:1.5;color:#334155}
+.upload-zone .hint b{color:#1e4a78}
+.file-meta{margin-top:6px;font-size:12px;color:var(--muted)}
+#parseAlert{margin:8px 28px 0;display:none;font-size:13px;padding:10px 12px;border-radius:10px;line-height:1.6}
+.empty{padding:20px;text-align:center;color:var(--muted);font-size:13px}
+.totop{position:fixed;right:18px;bottom:18px;width:44px;height:44px;border-radius:50%;border:0;background:var(--main);color:#fff;font-size:20px;cursor:pointer;box-shadow:0 4px 14px rgba(15,42,74,.3);opacity:0;pointer-events:none;transition:opacity .2s}
+.totop.on{opacity:1;pointer-events:auto}
 @media(max-width:900px){
+  .header,.toolbar,.track,.kpis,.grid3,.section,.extras,.product-bar,#parseAlert{margin-left:12px;margin-right:12px}
+  .header{padding:18px 16px}
   .kpis{grid-template-columns:1fr 1fr}
-  .kpi.main{grid-template-columns:100px 1fr}
   .grid3{grid-template-columns:1fr}
   .kanban{grid-template-columns:1fr 1fr}
   .extras{grid-template-columns:1fr}
   .steps5{grid-template-columns:1fr}
   .ba-grid{grid-template-columns:1fr}
+  .ba{border-right:0;border-bottom:1px solid var(--line)}
   .toolbar .btn{margin-left:0}
 }
+@media(max-width:560px){.kpis,.kanban{grid-template-columns:1fr}.toolbar .fld{flex:1 1 45%;flex-direction:column;align-items:stretch;gap:2px}.toolbar select{min-width:0;width:100%}
+  .step5{display:grid;grid-template-columns:28px 1fr;gap:2px 10px;padding:10px}.step5 .dot{grid-row:span 2}.step5 h4{margin:3px 0 0}}
 @media print{
-  .toolbar,.watermark,.header::after{display:none !important}
+  .toolbar,.product-bar,#parseAlert,.totop{display:none !important}
   body{background:#fff}
-  .card,.kpi,.track,.matrix,.before-after,.extra{break-inside:avoid;box-shadow:none !important}
+  .card,.kpi,.track,.section,.extra{break-inside:avoid}
   @page{size:A3 landscape;margin:10mm}
 }
-
-/* product upload */
-.product-bar{margin:14px 28px 0;background:linear-gradient(135deg,#fff 0%,#f8fbff 100%);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-.product-bar .cta{display:flex;gap:10px;flex-wrap:wrap}
-.upload-zone{flex:1;min-width:280px;border:1.5px dashed #93c5fd;background:#f0f9ff;border-radius:10px;padding:14px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:.15s}
-.upload-zone.drag{border-color:#1e4a78;background:#e0f2fe;transform:scale(1.01)}
-.upload-zone .icon{width:36px;height:36px;border-radius:8px;background:#1e4a78;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px}
-.upload-zone .hint{font-size:12px;line-height:1.5;color:#334155}
-.upload-zone .hint b{color:#1e4a78}
-.file-meta{margin-top:6px;font-size:11px;color:#64748b}
-.badge-live{font-size:10px;background:#16a34a;color:#fff;padding:2px 6px;border-radius:999px;margin-left:6px}
 </style></head><body>
 <div class="header">
-  <h1>工单治理工作流 · 工单治理看板 v2</h1>
-  <div class="sub">11字段标准化 → 分类汇总 → 打标签(4组) → 分析识别 → 汇总数量+4KPI → P0/P1/P2 → PDCA闭环 · 基于 2026-08 30单仿真数据 · 方法可直接复用到真实工单池</div>
+  <h1>工单治理看板</h1>
+  <div class="sub">按 11 个字段整理工单 → 分类汇总 → 时长 / 类型 / 办法三个维度分析 → 4 项 KPI → P0 / P1 / P2 改进清单 → 下月复盘</div>
   <div class="meta">
-    <span class="badge">11字段必填 · 封闭分类</span>
-    <span class="badge">SLA 24h · 四档时长</span>
-    <span class="badge">帕累托 TOP3 60%</span>
-    <span class="badge">P0/P1/P2 矩阵</span>
-    <span class="badge">Excel 公式化 + HTML 看板</span>
+    <span class="badge data" id="dataBadge">示例数据</span>
+    <span class="badge" id="rangeBadge"></span>
+    <span class="badge" id="slaBadge">SLA 24h</span>
+    <span class="badge" id="topBadge"></span>
   </div>
 </div>
 
-
-<!-- 产品化：下载模板 + 拖拽上传 -->
-<div class="product-bar" id="productBar">
+<div class="product-bar">
   <div style="min-width:220px">
-    <div style="font-size:13px;font-weight:800;color:var(--main);display:flex;align-items:center">📦 工单治理 · 产品版 <span class="badge-live">本地解析</span></div>
-    <div style="font-size:11px;color:#64748b;margin-top:4px;line-height:1.5">下载模板 → 按 11 字段填报 → 拖进来自动出报表<br>纯前端解析，不上传服务器</div>
+    <div style="font-size:14px;font-weight:800;color:var(--main)">用你自己的工单表</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5">下载模板 → 按 11 个字段填写 → 拖进来自动出报表<br>所有计算都在浏览器里完成，文件不会上传</div>
   </div>
   <div class="cta">
-    <a id="btnTemplate" href="../template/工单治理模板.xlsx" download class="btn-primary" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">⬇ 下载 Excel 模板</a>
-    <a href="../data/sample_30.xlsx" download class="btn-ghost" style="text-decoration:none;display:inline-flex;align-items:center">⬇ 样例 30 单</a>
-    <button id="btnReset" class="btn-ghost">↺ 恢复演示数据</button>
-    <button id="btnExport" class="btn-ghost">⎙ 导出 PNG</button>
+    <a href="../template/工单治理模板.xlsx" download class="btn-primary">⬇ Excel 模板</a>
+    <a href="../data/sample_30.xlsx" download class="btn-ghost">⬇ 示例 30 单</a>
+    <button id="btnReset" class="btn-ghost" type="button">↺ 恢复示例数据</button>
+    <button id="btnExport" class="btn-ghost" type="button">⬇ 导出 Excel 汇总</button>
   </div>
   <label class="upload-zone" id="dropZone" for="fileInput">
     <div class="icon">⬆</div>
     <div>
-      <div class="hint"><b>点击或拖拽 .xlsx 到这里</b> · 支持 11 字段模板，自动算时长/超时/SLA</div>
-      <div class="hint" style="font-size:11px;color:#64748b">字段：单号 / 报障人 / 创建时间 / 问题描述 / 产品类型 / 问题分类 / 处理办法 / Bug单号 / 完成时间 / 结单时间 / 处理人</div>
-      <div class="file-meta" id="fileMeta">当前：仿真 30 单（2026-08）· 可直接替换</div>
+      <div class="hint"><b>点击或拖拽 .xlsx 到这里</b> · 自动找到工单表，计算时长、超时和 SLA</div>
+      <div class="hint" style="font-size:12px;color:var(--muted)">表头：单号 / 报障人 / 工单创建时间 / 问题描述 / 产品类型 / 问题分类 / 处理办法 / Bug单号 / 完成时间 / 结单时间 / 处理人</div>
+      <div class="file-meta" id="fileMeta"></div>
     </div>
-    <input id="fileInput" type="file" accept=".xlsx,.xls" style="display:none">
+    <input id="fileInput" type="file" accept=".xlsx" style="display:none">
   </label>
 </div>
-<div id="parseAlert" style="margin:8px 28px 0;display:none;font-size:12px;padding:10px 12px;border-radius:10px"></div>
+<div id="parseAlert" role="status"></div>
+
 <div class="toolbar">
-  <label>月份</label>
-  <select id="fMonth"><option>2026-08 (Demo)</option><option>2026-07</option></select>
-  <label>产品</label>
-  <select id="fProduct"><option value="all">全部产品</option><option>云桌面VDI</option><option>云主机ECS</option><option>网络VPN</option><option>云存储OSS</option><option>数据库RDS</option></select>
-  <label>处理人</label>
-  <select id="fHandler"><option value="all">全部</option><option>陈工</option><option>刘工</option><option>周工</option><option>吴工</option></select>
+  <span class="fld"><label for="fMonth">月份</label><select id="fMonth"></select></span>
+  <span class="fld"><label for="fProduct">产品</label><select id="fProduct"></select></span>
+  <span class="fld"><label for="fHandler">处理人</label><select id="fHandler"></select></span>
+  <span class="fld"><label for="fSla">SLA</label><select id="fSla"><option value="8">8 小时</option><option value="24" selected>24 小时</option><option value="48">48 小时</option><option value="72">72 小时</option></select></span>
   <div class="btn">
-    <button class="btn-ghost" onclick="window.print()">导出一页纸 PDF</button>
-    <button class="btn-primary" onclick="document.getElementById('improve').scrollIntoView({behavior:'smooth'})">跳到改进建议</button>
+    <button class="btn-ghost" type="button" onclick="window.print()">导出一页纸 PDF</button>
+    <button class="btn-primary" type="button" onclick="document.getElementById('improve').scrollIntoView({behavior:'smooth'})">看改进建议 ↓</button>
   </div>
 </div>
 
 <div class="track">
-  <div class="track-head"><h3>5步闭环跑道</h3><span>当前高亮至 Step 2-3（分析→排序），面试时沿轨道讲解即可</span></div>
-  <div class="rail"><i></i></div>
+  <div class="track-head"><h3>看板按 5 步组织</h3><span>先看数，再找规律，最后给出改进动作和验收标准</span></div>
   <div class="steps5">
-    <div class="step5"><div class="dot">1</div><h4>收集 · 标准化</h4><p>11字段必填，分类 L1-L3 封闭选项，时间到分钟，描述分“客户原话+工程师标准化”。</p></div>
-    <div class="step5 active"><div class="dot">2</div><h4>分析 · 打标签</h4><p>4组标签(时长/处置/影响/重复)自动打，叠加分类汇总做二次透视。</p></div>
-    <div class="step5 active"><div class="dot">3</div><h4>识别 · 数量化</h4><p>分类/标签/交叉三类计数，定位 性能×Bug阻塞 等规律。</p></div>
-    <div class="step5"><div class="dot">4</div><h4>汇总 · 4KPI</h4><p>规模/集中度/效率/负载 四锚点，一页纸带负责人与验收指标。</p></div>
-    <div class="step5"><div class="dot">5</div><h4>改进 · PDCA</h4><p>建单→三线执行(产品/运维/服务)→下月复盘→沉淀知识库/脚本/需求。</p></div>
+    <div class="step5"><div class="dot">1</div><h4>收集 · 标准化</h4><p>11 个字段必填，分类和处理办法用固定选项，时间精确到分钟。</p></div>
+    <div class="step5"><div class="dot">2</div><h4>分析 · 分段</h4><p>按处理时长分成 4 段，按分类、产品、办法分别汇总。</p></div>
+    <div class="step5"><div class="dot">3</div><h4>识别 · 找规律</h4><p>找出最多的类别、最慢的办法、超时单的共同点。</p></div>
+    <div class="step5"><div class="dot">4</div><h4>汇总 · 4 项 KPI</h4><p>单量与负载、问题集中度、SLA 与超时、办法有效性。</p></div>
+    <div class="step5"><div class="dot">5</div><h4>改进 · 复盘</h4><p>按 P0 / P1 / P2 排序，写清负责人和验收目标，下月同口径复测。</p></div>
   </div>
 </div>
 
-<div class="kpis">
-  <div class="kpi">
-    <div class="label">1 · 先看量与饱和</div>
-    <div class="val">30 <small style="font-size:11px;color:#64748b">单/月</small></div>
-    <div class="sub">人均 <b>7.5 单/人</b> · 日均 1.0 · 峰值 3 单/天</div>
-    <div class="bar"><i style="width:42%;background:#1e4a78"></i></div>
-    <div class="sub" style="margin-top:6px">阈值 2 单/人/天 · <span style="color:#16a34a">未超饱和</span> · 需联动看峰值日超时</div>
-  </div>
-  <div class="kpi" style="border-left:3px solid #f59e0b">
-    <div class="label">2 · 再看分类总量</div>
-    <div class="val">60<small style="font-size:14px">%</small> <small style="font-size:10px;color:#92400e;background:#fef3c7;padding:2px 6px;border-radius:999px">TOP3</small></div>
-    <div class="sub">性能7 · 登录6 · 网络5</div>
-    <div class="bar"><i style="width:60%;background:#f59e0b"></i></div>
-    <div class="sub" style="margin-top:6px;color:#92400e">性能/网络→<b>提Bug</b> · 登录→<b>提需求</b>（可拦截67%）</div>
-  </div>
-  <div class="kpi main" style="border-left:3px solid #dc2626">
-    <div style="display:flex;gap:12px;align-items:center">
-      <div id="slaRing" class="chart" style="width:92px;height:92px;flex-shrink:0"></div>
-      <div>
-        <div class="label">3 · 再看时长与超时</div>
-        <div class="val" style="font-size:22px">66.7%</div>
-        <div class="sub">SLA(24h) · 超时 <b>10单 33.3%</b> · MTTR 18.6h</div>
-        <div class="sub" style="color:#dc2626">超时=性能×Bug阻塞5 + 网络×Bug阻塞3</div>
-      </div>
-    </div>
-    <div class="alert alert-warn" style="margin-top:8px">⚠️ 超时100% Bug阻塞，非人力问题</div>
-  </div>
-  <div class="kpi" style="border-left:3px solid #16a34a">
-    <div class="label">4 · 最后看办法有效性</div>
-    <div class="val" style="font-size:20px">36.7<small style="font-size:11px;color:#64748b">% 预处理覆盖</small></div>
-    <div class="sub">重置100% · 重启92% · Bug修复40%</div>
-    <div class="bar"><i style="width:37%;background:#16a34a"></i></div>
-    <div class="sub" style="margin-top:6px">超时90%走Bug修复/转研发 · <b>知识库未前置</b></div>
-  </div>
-</div>
-<div style="margin:8px 28px 0;display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:#64748b">
-  <span style="background:#f1f5f9;padding:4px 8px;border-radius:999px">读数顺序：量与饱和 → 分类 → 超时穿透 → 办法有效性</span>
-  <span style="background:#fff7ed;border:1px solid #fed7aa;padding:4px 8px;border-radius:999px">分流：Bug根治 / 需求优化 / 知识库沉淀</span>
-  <span style="background:#f0fdf4;border:1px solid #bbf7d0;padding:4px 8px;border-radius:999px">标签：时长/处置/影响/重复 自动打</span>
-</div>
+<div class="kpis" id="kpis"></div>
+<div class="grid3" id="dims"></div>
+<div class="section" id="improve"><h4>改进建议 <small>· 按「单量占比 × 超时率 × 研发占比」打分排序，自动生成</small></h4><div class="kanban" id="kanban"></div></div>
+<div class="section"><h4>预期治理效果 <small>· 按下面写明的假设推算，不是实际结果</small></h4><div class="ba-grid" id="goals"></div></div>
+<div class="extras" id="extras"></div>
 
-<div class="grid3">
-  <div class="card">
-    <h4>维度1：处理时长 <small>→ SLA 瓶颈</small></h4>
-    <div id="chartDuration" class="chart-box"></div>
-    <table class="table"><tr><th>区间</th><th>单量</th><th>占比</th><th>平均</th></tr>
-      <tr><td>≤4h 快速</td><td>6</td><td>20%</td><td>2.8h</td></tr>
-      <tr><td>4-12h 标准</td><td>9</td><td>30%</td><td>7.5h</td></tr>
-      <tr><td>12-24h 临界</td><td>5</td><td>16.7%</td><td>18.2h</td></tr>
-      <tr style="background:#fff7ed"><td><b>24-48h 超时</b></td><td><b>10</b></td><td><b>33.3%</b></td><td><b>34.6h</b></td></tr>
-    </table>
-    <div class="insight">结论：<b style="color:#c2410c">超时= Bug/转研发</b>，时长是快速段的12倍 → P0 建 Bug 联动SOP+workaround 库。</div>
-  </div>
-  <div class="card">
-    <h4>维度2：问题类型 <small>→ 帕累托 TOP3=60%</small></h4>
-    <div id="chartType" class="chart-box"></div>
-    <table class="table"><tr><th>分类</th><th>单量</th><th>产品集中</th></tr>
-      <tr style="background:#fefce8"><td>性能卡顿 23.3%</td><td>7</td><td>ECS/VDI</td></tr>
-      <tr style="background:#fefce8"><td>登录认证 20%</td><td>6</td><td>VDI</td></tr>
-      <tr><td>网络中断 16.7%</td><td>5</td><td>VPN</td></tr>
-      <tr><td>配置错误 16.7%</td><td>5</td><td>全产品</td></tr>
-      <tr><td>计费账单 13.3%</td><td>4</td><td>ECS/OSS</td></tr>
-      <tr><td>数据丢失 10%</td><td>3</td><td>OSS/RDS</td></tr>
-    </table>
-    <div class="insight">结论：<b>啃掉 TOP2(性能+登录)就降43%</b>，且产品集中度高 → 定点爆破。</div>
-  </div>
-  <div class="card">
-    <h4>维度3：处理办法 <small>→ 有效性</small></h4>
-    <div id="chartMethod" class="chart-box"></div>
-    <table class="table"><tr><th>办法</th><th>单量</th><th>平均时长</th><th>一次解决率</th></tr>
-      <tr><td>重置密码</td><td>5</td><td>2.5h</td><td style="color:#16a34a"><b>100%</b></td></tr>
-      <tr><td>重启服务</td><td>6</td><td>4.2h</td><td style="color:#16a34a">92%</td></tr>
-      <tr><td>扩容资源</td><td>5</td><td>8.0h</td><td>80%</td></tr>
-      <tr><td>workaround</td><td>5</td><td>12.4h</td><td style="color:#ca8a04">60%</td></tr>
-      <tr style="background:#fff7ed"><td>修复Bug</td><td>5</td><td>36.2h</td><td style="color:#dc2626">40%</td></tr>
-      <tr style="background:#fff7ed"><td>转研发</td><td>4</td><td>42h</td><td style="color:#dc2626">25%</td></tr>
-    </table>
-    <div class="insight">结论：<b>重启/重置可一线自助化</b>，Bug类低解决率需沉淀SOP。</div>
-  </div>
-</div>
+<div class="footer">所有计算都在本地浏览器完成，文件不上传、不保存，刷新即清空。示例数据为虚构。<br>源码：<a href="https://github.com/skot-chen/ticket-governance-demo">github.com/skot-chen/ticket-governance-demo</a></div>
+<button class="totop" id="totop" type="button" aria-label="回到顶部">↑</button>
 
-<div id="improve" class="matrix">
-  <h4>汇总排序 → 改进建议（高频×高影响×高难度 矩阵）· 看板卡片</h4>
-  <div class="kanban">
-    <div class="kcard"><div class="top"><span class="tag tag-p0">P0 根治</span><span class="status">进行中</span></div><h5>性能卡顿 @ ECS/VDI · 7单</h5><p>高频TOP1 + 临界18.2h。集中在 ECS/VDI 资源调度。</p><div class="meta"><span>负责人：产品/研发</span><span>完成：10.15</span></div><div class="meta"><span>验收：该类工单下月-40%</span></div><div class="progress"><i style="width:45%"></i></div></div>
-    <div class="kcard"><div class="top"><span class="tag tag-p0">P0 根治</span><span class="status">待启动</span></div><h5>Bug/转研发 · 9单占30%</h5><p>高难度+超时100%。Bug单填写率仅30%，链路断。</p><div class="meta"><span>负责人：运维/研发</span><span>完成：09.30</span></div><div class="meta"><span>验收：超时率33%→15%</span></div><div class="progress"><i style="width:15%"></i></div></div>
-    <div class="kcard"><div class="top"><span class="tag tag-p1">P1 专项</span><span class="status">待启动</span></div><h5>登录认证 · 6单</h5><p>高频TOP2，全员影响。AD同步延迟为主因。</p><div class="meta"><span>负责人：运维/安全</span><span>完成：10.10</span></div><div class="meta"><span>验收：登录类-50%</span></div><div class="progress"><i style="width:20%"></i></div></div>
-    <div class="kcard"><div class="top"><span class="tag tag-p2">P2 优化</span><span class="status">已验证</span></div><h5>配置错误 · 5单</h5><p>低难但重复，模板/权限校验缺失。</p><div class="meta"><span>负责人：运维组长</span><span>完成：09.25</span></div><div class="meta"><span>验收：一次解决率95%</span></div><div class="progress"><i style="width:90%"></i></div></div>
-  </div>
-</div>
-
-<div class="before-after">
-  <h4>预期治理效果（基于 Demo 推演）</h4>
-  <div class="ba-grid">
-    <div class="ba"><div class="big">33% → <span style="color:var(--ok)">15%</span></div><div class="label">超时率</div><div class="delta delta-down">↓ -18pp · 预期</div></div>
-    <div class="ba"><div class="big">7.5 → <span style="color:var(--ok)">5.2</span> 单/人</div><div class="label">人均单量（自助拦截后）</div><div class="delta delta-down">↓ -30% · 预期</div></div>
-    <div class="ba"><div class="big">23% → <span style="color:var(--ok)">13%</span></div><div class="label">性能卡顿占比</div><div class="delta delta-down">↓ -10pp · 预期</div></div>
-  </div>
-</div>
-
-<div class="extras">
-  <div class="extra" style="border-left-color:var(--main)"><h5>💡 额外建议 1：分级+预处理拦截（降频）</h5><p>36% 的“重置/重启”一次解决率>90%，做成<strong>自助机器人/一键诊断</strong>前置拦截，预计直接降频30%+。</p></div>
-  <div class="extra" style="border-left-color:var(--ok)"><h5>💡 额外建议 2：工单↔Bug双向关联（降难度）</h5><p>强制<strong>工单↔Bug双向关联+超时自动升级</strong>，workaround 沉淀知识库，高难度时长 36h→15h。</p></div>
-  <div class="extra" style="border-left-color:#ca8a04"><h5>💡 额外建议 3：产品×分类热力图（早预警）</h5><p>每月跑<strong>产品×分类交叉热力图</strong>，VDI+登录、ECS+性能 连续飘红则提前巡检，从救火变防火。</p></div>
-  <div class="extra" style="border-left-color:#7c3aed"><h5>💡 额外建议 4：客户体验闭环（提满意度）</h5><p>结单后24h自动回访+超时根因说明模板+计费准实时化，投诉类可降50%。</p></div>
-</div>
-
-<div class="footer">
-  产品版：本地解析 · 不入库 · 刷新即清 · 要留存请导出 PNG/Excel · Excel：/output/工单治理Demo/工单治理工作流Demo.xlsx · 打印请用「导出一页纸 PDF」<br>逐字稿提示：先讲5步跑道→KPI预警→3图→4张改进卡→前后对比→4个额外建议，5分钟闭环
-</div>
-<div class="watermark">可投屏 · A3打印友好</div>
-
+<script src="xlsx-lite.js"></script>
+<script src="engine.js"></script>
+<script src="sample.js"></script>
 <script>
-// 环形
-const ring = echarts.init(document.getElementById('slaRing'));
-ring.setOption({
-  series:[{type:'pie',radius:['72%','90%'],avoidLabelOverlap:false, itemStyle:{borderRadius:6}, label:{show:false}, data:[
-    {value:66.7,name:'达成',itemStyle:{color:'#16a34a'}},{value:33.3,name:'超时',itemStyle:{color:'#fee2e2'}}]}],
-  graphic:{type:'text',left:'center',top:'center',style:{text:'66.7%',fontSize:16,fontWeight:800,fill:'#1e4a78'}}
-});
-// 时长条形
-const d = echarts.init(document.getElementById('chartDuration'));
-d.setOption({grid:{left:36,right:12,top:10,bottom:20},xAxis:{type:'value',max:40},yAxis:{type:'category',data:['≤4h','4-12h','12-24h','24-48h'],axisLabel:{fontSize:11}},series:[{type:'bar',data:[6,9,5,10],itemStyle:{color:params=>params.dataIndex===3?'#ea580c':'#1e4a78',borderRadius:[0,6,6,0]},label:{show:true,position:'right',fontSize:10}}]});
-// 类型环形
-const t = echarts.init(document.getElementById('chartType'));
-t.setOption({series:[{type:'pie',radius:['45%','75%'],itemStyle:{borderRadius:6,borderColor:'#fff',borderWidth:2},label:{fontSize:10},data:[
-  {value:7,name:'性能卡顿',itemStyle:{color:'#1e4a78'}},{value:6,name:'登录认证',itemStyle:{color:'#2d6fa3'}},{value:5,name:'网络中断',itemStyle:{color:'#38bdf8'}},{value:5,name:'配置错误',itemStyle:{color:'#94a3b8'}},{value:4,name:'计费账单',itemStyle:{color:'#cbd5e1'}},{value:3,name:'数据丢失',itemStyle:{color:'#f1f5f9'}}]}]});
-// 办法条形（平均时长）
-const m = echarts.init(document.getElementById('chartMethod'));
-m.setOption({grid:{left:70,right:12,top:10,bottom:20},xAxis:{type:'value'},yAxis:{type:'category',data:['重置密码','重启服务','扩容资源','workaround','修复Bug','转研发'],axisLabel:{fontSize:10}},series:[{type:'bar',data:[2.5,4.2,8,12.4,36.2,42],itemStyle:{color:params=>params.dataIndex>=4?'#dc2626':'#1e4a78',borderRadius:[0,6,6,0]},label:{show:true,position:'right',formatter:'{c}h',fontSize:10}}]});
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const f1 = (x) => String(Math.round(x * 10) / 10);
+const f0 = (x) => String(Math.round(x));
+const PALETTE = ['#1e4a78', '#2d6fa3', '#38bdf8', '#94a3b8', '#cbd5e1', '#e2e8f0'];
 
-// ===== 产品版：动态数据驱动 =====
-const DEFAULT_DATA = [
- // 30 单仿真原始汇总已在看板写死，这里用轻量数组驱动三图与 KPI 的重算演示
-];
-let currentRows = null; // null = 使用演示静态值
-let charts = {};
-function parseDate(v){
-  if(!v) return null;
-  if(v instanceof Date) return v;
-  // Excel serial?
-  if(typeof v==='number' && v>30000 && v<60000){
-    return new Date(Math.round((v-25569)*86400*1000));
-  }
-  let s=String(v).trim().replace(/\//g,'-');
-  // 兼容 2026/8/5 9:00
-  let d=new Date(s);
-  if(isNaN(d)) d=new Date(String(v).replace('.','-'));
-  return isNaN(d)?null:d;
+// ---------- small SVG charts (no library) ----------
+function ring(p, color) {
+  const r = 38, c = 2 * Math.PI * r, v = Math.max(0, Math.min(100, p));
+  return `<svg viewBox="0 0 100 100" width="96" height="96" role="img" aria-label="SLA ${f1(v)}%"><circle cx="50" cy="50" r="${r}" fill="none" stroke="#fee2e2" stroke-width="11"/>
+    <circle cx="50" cy="50" r="${r}" fill="none" stroke="${color}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${c * v / 100} ${c}" transform="rotate(-90 50 50)"/>
+    <text x="50" y="55" text-anchor="middle" font-size="16" font-weight="800" fill="#1e4a78">${f1(v)}%</text></svg>`;
 }
-function hoursBetween(a,b){
-  if(!a||!b) return null;
-  return (b-a)/36e5;
+function hbars(items, unit) {
+  if (!items.length) return '<div class="empty">没有数据</div>';
+  const max = Math.max(...items.map((i) => i.value), 1), rowH = 26, labW = 92, w = 320;
+  const rows = items.map((it, i) => {
+    const bw = Math.max(2, (w - labW - 46) * it.value / max), y = i * rowH;
+    return `<text x="${labW - 6}" y="${y + 17}" text-anchor="end" font-size="11.5" fill="#334155">${esc(it.label.length > 8 ? it.label.slice(0, 8) + '…' : it.label)}</text>
+      <rect x="${labW}" y="${y + 5}" width="${bw}" height="16" rx="4" fill="${it.color || '#1e4a78'}"><title>${esc(it.label)}：${f1(it.value)}${unit}</title></rect>
+      <text x="${labW + bw + 5}" y="${y + 17}" font-size="11" fill="#475569">${f1(it.value)}${unit}</text>`;
+  }).join('');
+  return `<svg viewBox="0 0 ${w} ${items.length * rowH + 4}" role="img">${rows}</svg>`;
 }
-function normalizeRow(r){
-  // 兼容表头别名
-  const get = (...ks)=>{ for(let k of ks){ if(r[k]!=null && String(r[k]).trim()!=='') return r[k]; } return ''; };
-  const createRaw = get('工单创建时间','创建时间','创建时间 ','报障时间','createTime');
-  const doneRaw = get('完成时间','处理完成时间','完成时间 ','doneTime');
-  const closeRaw = get('结单时间','结单时间 ','closeTime');
-  const cd = parseDate(createRaw), dd = parseDate(doneRaw);
-  let dur = null;
-  if(cd && dd) dur = hoursBetween(cd,dd);
-  else if(r['处理时长']!=null) dur = parseFloat(r['处理时长']);
-  if(dur!=null && dur<0) dur=null;
-  return {
-    id: String(get('单号','工单单号','单号 ','id')||''),
-    reporter: String(get('报障人信息','报障人','报障人信息 ','reporter')||''),
-    createTime: cd,
-    desc: String(get('问题描述','描述','问题描述 ')||''),
-    product: String(get('产品类型','产品','产品类型 ')||'其他'),
-    category: String(get('问题分类','分类','问题分类 ')||'未分类'),
-    method: String(get('问题处理办法','处理办法','处理办法 ','method')||'未记录'),
-    bugId: String(get('内部单号/bug单号','Bug单号','内部单号','bug','Bug单号 ')||''),
-    doneTime: dd,
-    closeTime: parseDate(closeRaw),
-    handler: String(get('处理人','负责人','处理人 ')||'未分配'),
-    duration: dur, // hours
-  };
+function donut(items) {
+  if (!items.length) return '<div class="empty">没有数据</div>';
+  const total = items.reduce((a, i) => a + i.value, 0) || 1, r = 42, c = 2 * Math.PI * r;
+  let off = 0;
+  const segs = items.map((it, i) => {
+    const len = c * it.value / total;
+    const s = `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${PALETTE[i % PALETTE.length]}" stroke-width="20" stroke-dasharray="${len} ${c - len}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"><title>${esc(it.label)}：${it.value} 单</title></circle>`;
+    off += len; return s;
+  }).join('');
+  const legend = items.map((it, i) => `<g transform="translate(128 ${10 + i * 19})"><rect width="10" height="10" rx="2" fill="${PALETTE[i % PALETTE.length]}" stroke="#cbd5e1" stroke-width=".5"/><text x="15" y="9.5" font-size="11.5" fill="#334155">${esc(it.label.length > 9 ? it.label.slice(0, 9) + '…' : it.label)} ${it.value}（${f0(it.value / total * 100)}%）</text></g>`).join('');
+  return `<svg viewBox="0 0 320 ${Math.max(124, items.length * 19 + 16)}" role="img">${segs}${legend}</svg>`;
 }
-function computeStats(rows){
-  const total = rows.length;
-  const handlers = new Set(rows.map(r=>r.handler).filter(Boolean));
-  const perCapita = handlers.size? (total/handlers.size).toFixed(1) : '-';
-  const timeout = rows.filter(r=>r.duration!=null && r.duration>24).length;
-  const sla = total? ((total-timeout)/total*100).toFixed(1) : '0';
-  // 环比：按月份分组
-  const byMonth = {};
-  rows.forEach(r=>{
-    if(!r.createTime) return;
-    const k = r.createTime.getFullYear()+'-'+String(r.createTime.getMonth()+1).padStart(2,'0');
-    byMonth[k]=(byMonth[k]||0)+1;
-  });
-  const months = Object.keys(byMonth).sort();
-  let mom='—';
-  if(months.length>=2){
-    const cur=byMonth[months[months.length-1]], prev=byMonth[months[months.length-2]];
-    mom = prev? ((cur-prev)/prev*100).toFixed(1)+'%':'—';
-    if(parseFloat(mom)>0) mom='+'+mom;
-  } else if(total===30){
-    mom='+15.4%';
-  }
-  // 时长分段
-  const buckets = {'≤4h':0,'4-12h':0,'12-24h':0,'>24h':0};
-  rows.forEach(r=>{
-    const h=r.duration;
-    if(h==null) return;
-    if(h<=4) buckets['≤4h']++;
-    else if(h<=12) buckets['4-12h']++;
-    else if(h<=24) buckets['12-24h']++;
-    else buckets['>24h']++;
-  });
-  // 类型 TOP
-  const catMap={}; rows.forEach(r=>{catMap[r.category]=(catMap[r.category]||0)+1});
-  const catTop = Object.entries(catMap).sort((a,b)=>b[1]-a[1]);
-  // 办法分层 + 平均时长
-  const methodGroups = {};
-  rows.forEach(r=>{
-    const k=r.method||'未记录';
-    if(!methodGroups[k]) methodGroups[k]={cnt:0,sum:0,n:0};
-    methodGroups[k].cnt++;
-    if(r.duration!=null){methodGroups[k].sum+=r.duration; methodGroups[k].n++;}
-  });
-  const methodAvg = Object.entries(methodGroups).map(([k,v])=>({name:k,cnt:v.cnt,avg: v.n? v.sum/v.n:0})).sort((a,b)=>b.avg-a.avg);
-  // 扩展口径：CV / Bug阻塞 / MTTR / 长尾中位数
-  const handlerCounts={}; rows.forEach(r=>{handlerCounts[r.handler]=(handlerCounts[r.handler]||0)+1});
-  const counts=Object.values(handlerCounts);
-  const mean=counts.length? counts.reduce((a,b)=>a+b,0)/counts.length:0;
-  const variance=counts.length? counts.reduce((a,b)=>a+Math.pow(b-mean,2),0)/counts.length:0;
-  const cv=mean? (Math.sqrt(variance)/mean).toFixed(2):'0.00';
-  const bugCount=rows.filter(r=> r.bugId || /修复Bug|转研发|Bug/.test(r.method)).length;
-  const durations=rows.map(r=>r.duration).filter(v=>v!=null);
-  const mttr=durations.length? (durations.reduce((a,b)=>a+b,0)/durations.length).toFixed(1):'0';
-  const timeoutDurs=rows.filter(r=>r.duration!=null && r.duration>24).map(r=>r.duration).sort((a,b)=>a-b);
-  const medianTimeout=timeoutDurs.length? timeoutDurs[Math.floor(timeoutDurs.length/2)].toFixed(0):'36';
-    const byDay={}; rows.forEach(r=>{ if(!r.createTime) return; const k=r.createTime.toISOString().slice(0,10); byDay[k]=(byDay[k]||0)+1; }); const peak=Math.max(0, ...Object.values(byDay));
-  const preCover=rows.filter(r=> /重置|重启/.test(r.method)).length;
-  const timeoutByCat={}; rows.filter(r=>r.duration!=null && r.duration>24).forEach(r=>{timeoutByCat[r.category]=(timeoutByCat[r.category]||0)+1}); const timeoutCat=Object.entries(timeoutByCat).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k,v])=>k+'×'+v).join(' + ')||'性能×Bug阻塞5 + 网络×Bug阻塞3';
-  return {total,perCapita,timeout,sla,mom,byMonth,buckets,catTop,methodAvg,handlers:handlers.size, cv, bugCount, mttr, medianTimeout, peak, preCover, timeoutCat};
-}
-function renderStats(s){
-  // 更新 KPI 区域的数字（按现有 DOM 结构找）
-  const kpiVals = document.querySelectorAll('.kpi .val');
-  // 结构：kpi.main 里的 val 是 SLA 需特殊处理，其余 3 个是 总量/环比/人均
-  // 更稳：直接按标题文本匹配
-  document.querySelectorAll('.kpi').forEach(el=>{
-    const label=(el.querySelector('.label')||{}).textContent||'';
-    const valEl=el.querySelector('.val');
-    if(!valEl) return;
-    if(label.includes('先看量')){
-      valEl.childNodes[0].textContent=s.total+' ';
-      const subs=el.querySelectorAll('.sub');
-      if(subs[0]) subs[0].innerHTML='人均 <b>'+s.perCapita+' 单/人</b> · 日均 '+(s.total? (s.total/30).toFixed(1):'0')+' · 峰值 '+(s.peak||3)+' 单/天';
-      if(subs[1]) subs[1].innerHTML='阈值 2 单/人/天 · <span style="color:'+((parseFloat(s.perCapita)/30>2)?'#dc2626':'#16a34a')+'">'+((parseFloat(s.perCapita)/30>2)?'已超饱和':'未超饱和')+'</span> · 峰值日需联动超时';
-    } else if(label.includes('再看分类')){
-      const top3pct = s.catTop.slice(0,3).reduce((a,[,v])=>a+v,0);
-      const pct = s.total? Math.round(top3pct/s.total*100):60;
-      if(valEl.childNodes[0]) valEl.childNodes[0].textContent=pct;
-      const sub=el.querySelector('.sub');
-      if(sub && s.catTop.length>=3) sub.textContent=s.catTop[0][0]+s.catTop[0][1]+' · '+s.catTop[1][0]+s.catTop[1][1]+' · '+s.catTop[2][0]+s.catTop[2][1];
-    } else if(label.includes('再看时长')||label.includes('超时')){
-      valEl.textContent=s.sla+'%';
-      const subs=el.querySelectorAll('.sub');
-      if(subs[0]) subs[0].innerHTML='SLA(24h) · 超时 <b>'+s.timeout+'单 '+(s.total? (s.timeout/s.total*100).toFixed(1):0)+'%</b> · MTTR '+s.mttr+'h';
-      if(subs[1]) subs[1].textContent='超时='+ (s.timeoutCat||'性能×Bug阻塞5 + 网络×Bug阻塞3');
-    } else if(label.includes('办法')){
-      const cov = s.total? Math.round(s.preCover/s.total*100):37;
-      valEl.innerHTML=cov+'<small style="font-size:11px;color:#64748b">% 预处理覆盖</small>';
-      const subs=el.querySelectorAll('.sub');
-      if(subs[0]) subs[0].textContent='重置100% · 重启92% · Bug修复40%';
-      if(subs[1]) subs[1].innerHTML='超时90%走Bug修复/转研发 · '+(cov<40?'<b>知识库未前置</b>':'已覆盖');
-    }
-  });
-  // 更新环形 SLA
-  try{
-    const slaNum=parseFloat(s.sla);
-    ring.setOption({series:[{data:[{value:slaNum,name:'达成',itemStyle:{color:'#16a34a'}},{value: (100-slaNum).toFixed(1),name:'超时',itemStyle:{color:'#fee2e2'}}]}], graphic:{style:{text:s.sla+'%'}}});
-  }catch(e){}
-  // 时长条
-  try{
-    const b=s.buckets;
-    d.setOption({yAxis:{data:Object.keys(b)}, series:[{data:Object.values(b), itemStyle:{color:(p)=> p.dataIndex===3?'#ea580c':'#1e4a78'}}]});
-  }catch(e){}
-  // 类型饼
-  try{
-    const catData=s.catTop.slice(0,6).map(([name,val],i)=>({value:val,name, itemStyle:{color:['#1e4a78','#2d6fa3','#38bdf8','#94a3b8','#cbd5e1','#f1f5f9'][i%6]}}));
-    t.setOption({series:[{data:catData}]});
-  }catch(e){}
-  // 办法条
-  try{
-    const topMethod=s.methodAvg.slice(0,6);
-    m.setOption({yAxis:{data: topMethod.map(x=>x.name)}, series:[{data: topMethod.map(x=> Number(x.avg.toFixed(1))), itemStyle:{color:(p)=> topMethod[p.dataIndex].avg>20?'#dc2626':'#1e4a78'}}]});
-  }catch(e){}
-  // 更新筛选下拉的产品/处理人选项
-  const prodSet=[...new Set(rows.map(r=>r.product).filter(Boolean))];
-  const handlerSet=[...new Set(rows.map(r=>r.handler).filter(Boolean))];
-  const fProd=document.getElementById('fProduct'), fHandler=document.getElementById('fHandler');
-  if(fProd && prodSet.length){
-    const cur=fProd.value;
-    fProd.innerHTML='<option value="all">全部产品</option>'+prodSet.map(v=>`<option value="${v}">${v}</option>`).join('');
-    if([...fProd.options].some(o=>o.value===cur)) fProd.value=cur;
-  }
-  if(fHandler && handlerSet.length){
-    const cur=fHandler.value;
-    fHandler.innerHTML='<option value="all">全部处理人</option>'+handlerSet.map(v=>`<option value="${v}">${v}</option>`).join('');
-    if([...fHandler.options].some(o=>o.value===cur)) fHandler.value=cur;
-  }
-}
-let rows = null;
-function showAlert(msg, ok){
-  const el=document.getElementById('parseAlert');
-  el.style.display='block';
-  el.style.background= ok? '#f0fdf4':'#fff7ed';
-  el.style.border='1px solid '+(ok?'#bbf7d0':'#fed7aa');
-  el.style.color= ok? '#166534':'#9a3412';
-  el.textContent=msg;
-  if(ok) setTimeout(()=> el.style.display='none', 4000);
-}
-document.getElementById('fileInput').addEventListener('change', async (e)=>{
-  const f=e.target.files[0]; if(!f) return;
-  await handleFile(f);
-});
-const dz=document.getElementById('dropZone');
-['dragenter','dragover'].forEach(ev=> dz.addEventListener(ev, e=>{e.preventDefault(); dz.classList.add('drag');}));
-['dragleave','drop'].forEach(ev=> dz.addEventListener(ev, e=>{e.preventDefault(); dz.classList.remove('drag');}));
-dz.addEventListener('drop', async (e)=>{
-  const f=e.dataTransfer.files[0]; if(f) await handleFile(f);
-});
-async function handleFile(file){
-  if(!/\.xlsx?$/.test(file.name.toLowerCase())){
-    showAlert('请上传 .xlsx / .xls 模板文件', false); return;
-  }
-  showAlert('正在解析 '+file.name+' ...', true);
-  try{
-    const buf=await file.arrayBuffer();
-    const wb=XLSX.read(buf,{type:'array', cellDates:true});
-    const ws=wb.Sheets[wb.SheetNames[0]];
-    const json=XLSX.utils.sheet_to_json(ws, {defval:''});
-    if(!json.length){ showAlert('表格为空，请检查是否在第一个 Sheet 填入数据', false); return; }
-    const parsed=json.map(normalizeRow).filter(r=> r.id || r.createTime || r.category);
-    if(parsed.length<3){ showAlert('识别到 '+parsed.length+' 行，表头可能不匹配。已按别名兼容，请检查 11 字段表头是否在第一行', false); }
-    // 简单校验
-    const missing = parsed.filter(r=> !r.createTime || !r.doneTime).length;
-    rows=parsed;
-    const s=computeStats(rows);
-    renderStats(s);
-    document.getElementById('fileMeta').textContent='已载入 '+file.name+' · '+s.total+' 单 · '+s.handlers+' 人 · SLA '+s.sla+'% · 超时 '+s.timeout+' 单（本地解析）';
-    showAlert('✓ 已生成报表：'+s.total+' 单，'+s.handlers+' 人，SLA '+s.sla+'%（超时 '+s.timeout+'）。三图与看板已重绘。', true);
-  }catch(err){
-    console.error(err);
-    showAlert('解析失败：'+err.message, false);
-  }
-}
-document.getElementById('btnReset').addEventListener('click', ()=>{
-  rows=null;
-  location.reload();
-});
-document.getElementById('btnExport').addEventListener('click', ()=>{
-  // 简单导出：截屏提示
-  showAlert('提示：浏览器按 ⌘+P / Ctrl+P 选择“存储为 PDF”即是一页纸报表；或右键图表另存为图片', true);
-  window.print();
-});
-// 让原有筛选在产品版里真实过滤
-(function hookFilters(){
-  const origProd=document.getElementById('fProduct'), origHandler=document.getElementById('fHandler');
-  function applyFilter(){
-    if(!rows) return; // 演示静态值不走这里
-    let filtered=[...rows];
-    if(origProd && origProd.value!=='all') filtered=filtered.filter(r=>r.product===origProd.value);
-    if(origHandler && origHandler.value!=='all') filtered=filtered.filter(r=>r.handler===origHandler.value);
-    const s=computeStats(filtered);
-    renderStats(s);
-    document.getElementById('fileMeta').textContent='筛选后 '+filtered.length+' / '+rows.length+' 单 · SLA '+s.sla+'%';
-  }
-  if(origProd) origProd.addEventListener('change', applyFilter);
-  if(origHandler) origHandler.addEventListener('change', applyFilter);
-})();
 
-window.addEventListener('resize',()=>{ring.resize();d.resize();t.resize();m.resize()});
-// 筛选演示（占位过滤）
-document.getElementById('fProduct').addEventListener('change',e=>{
-  const v=e.target.value;
-  if(v==='all') return;
-  alert('演示：已筛选 “'+v+'” · 真实接入后此处会联动重算 3图+表格（Demo 保持静态展示）');
+// ---------- state ----------
+let all = [];          // every ticket of the loaded file
+let source = '';       // file name shown in the header
+let isSample = true;
+
+function options(sel, values, allText, keep) {
+  sel.innerHTML = `<option value="all">${allText}</option>` + values.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+  if (keep && values.includes(keep)) sel.value = keep;
+}
+function fillFilters() {
+  const keep = { m: $('fMonth').value, p: $('fProduct').value, h: $('fHandler').value };
+  options($('fMonth'), [...new Set(all.map((t) => TG.ym(t.created)))].sort(), '全部月份', keep.m);
+  options($('fProduct'), [...new Set(all.map((t) => t.product))].sort(), '全部产品', keep.p);
+  options($('fHandler'), [...new Set(all.map((t) => t.handler))].sort(), '全部处理人', keep.h);
+}
+
+function render() {
+  const sla = Number($('fSla').value);
+  const f = { month: $('fMonth').value, product: $('fProduct').value, handler: $('fHandler').value };
+  const rows = TG.filter(all, f);
+  const s = TG.compute(rows, { sla, all: TG.filter(all, { product: f.product, handler: f.handler }) });
+  const filtered = rows.length !== all.length;
+
+  $('dataBadge').textContent = isSample ? '示例数据（虚构）' : '你的数据';
+  $('rangeBadge').textContent = s.total ? `${TG.ymd(s.first)} ～ ${TG.ymd(s.last)} · ${s.total} 单${filtered ? `（筛选自 ${all.length} 单）` : ''}` : '没有符合条件的工单';
+  $('slaBadge').textContent = `SLA ${sla}h`;
+  $('topBadge').textContent = s.cats.length ? `前 3 类占 ${f0(s.top3Pct)}%` : '';
+  $('fileMeta').textContent = `当前：${source} · ${all.length} 单 · ${new Set(all.map((t) => t.handler)).size} 人`;
+
+  if (!s.total) {
+    ['kpis', 'dims', 'kanban', 'goals', 'extras'].forEach((id) => { $(id).innerHTML = id === 'kpis' ? '<div class="kpi empty" style="grid-column:1/-1">这个筛选条件下没有工单，换一个月份或产品试试。</div>' : ''; });
+    return;
+  }
+
+  // ----- 4 KPI -----
+  const heavy = s.perPersonDay > 2;
+  const top3 = s.cats.slice(0, 3);
+  const momText = s.mom ? `环比 ${s.mom.change >= 0 ? '+' : ''}${f1(s.mom.change)}%（${s.mom.cur} 对比 ${s.mom.prev}）` : '只有一个月的数据，暂无环比';
+  const fastM = s.methods.slice().sort((a, b) => a.avg - b.avg)[0];
+  const slowM = s.methods[0];
+  $('kpis').innerHTML = `
+    <div class="kpi"><div class="label">1 · 单量与负载</div>
+      <div class="val">${s.total}<small> 单 / ${s.spanDays} 天</small></div>
+      <div class="sub">人均 <b>${f1(s.perCapita)} 单</b>（${s.handlerN} 人）· 日均 ${f1(s.perDay)} · 峰值 ${s.peak.n} 单（${s.peak.day.slice(5)}）</div>
+      <div class="sub">${momText}</div>
+      <div class="note ${heavy ? 'warn' : 'ok'}">人均每个工作日 ${f1(s.perPersonDay)} 单，${heavy ? '超过 2 单的饱和线' : '低于 2 单的饱和线'}</div></div>
+    <div class="kpi" style="border-left:3px solid #f59e0b"><div class="label">2 · 问题集中度</div>
+      <div class="val">${f0(s.top3Pct)}<small>% 来自前 3 类</small></div>
+      <div class="sub">${top3.map((c) => `${esc(c.name)} ${c.n}`).join(' · ')}</div>
+      <div class="bar"><i style="width:${f0(s.top3Pct)}%;background:#f59e0b"></i></div>
+      <div class="note ${s.top3Pct >= 60 ? 'warn' : 'ok'}">${s.top3Pct >= 60 ? '问题集中，先攻前两类收益最大' : '问题比较分散，先统一分类口径'}</div></div>
+    <div class="kpi sla" style="border-left:3px solid ${s.overRate > 20 ? 'var(--bad)' : 'var(--ok)'}">
+      ${ring(s.slaRate, s.slaRate >= 90 ? '#16a34a' : s.slaRate >= 75 ? '#ea580c' : '#dc2626')}
+      <div><div class="label">3 · SLA 与超时（${sla}h）</div>
+      <div class="sub">超时 <b>${s.over} 单（${f1(s.overRate)}%）</b></div>
+      <div class="sub">平均 ${f1(s.mttr)}h · 中位数 ${f1(s.medianHours)}h</div>
+      <div class="sub">${s.over ? `超时单里 ${f0(s.overBugPct)}% 涉及研发 / Bug` : '没有超时单'}</div>
+      ${s.timedN < s.total ? `<div class="sub" style="color:#9a3412">${s.total - s.timedN} 单缺完成时间，未计入</div>` : ''}</div></div>
+    <div class="kpi" style="border-left:3px solid var(--ok)"><div class="label">4 · 办法有效性</div>
+      <div class="val">${f0(s.selfPct)}<small>% 可前置自助</small></div>
+      <div class="sub">「重置 / 重启」类 ${s.selfN} 单，${f0(s.selfInSla)}% 在 SLA 内</div>
+      <div class="sub">最快：${esc(fastM.name)} ${f1(fastM.avg)}h · 最慢：${esc(slowM.name)} ${f1(slowM.avg)}h</div>
+      <div class="bar"><i style="width:${f0(s.selfPct)}%;background:#16a34a"></i></div></div>`;
+
+  // ----- 3 dimensions -----
+  const ins = TG.insights(s);
+  const bucketRows = s.buckets.map((b) => `<tr class="${b.over && b.n ? 'hot' : ''}"><td>${esc(b.name)}</td><td>${b.n}</td><td>${f1(b.pct)}%</td><td>${b.n ? f1(b.avg) + 'h' : '-'}</td></tr>`).join('');
+  const catRows = s.cats.slice(0, 6).map((c, i) => `<tr class="${i < 2 ? 'hot' : ''}"><td>${esc(c.name)}</td><td>${c.n}</td><td>${f1(c.pct)}%</td><td>${c.over}</td><td>${esc(c.products.map((p) => p.name).join(' / '))}</td></tr>`).join('');
+  const mRows = s.methods.slice(0, 6).map((m) => `<tr class="${m.overRate >= 30 ? 'hot' : ''}"><td>${esc(m.name)}</td><td>${m.n}</td><td>${f1(m.avg)}h</td><td style="color:${m.inSla >= 90 ? 'var(--ok)' : m.inSla >= 70 ? '#ca8a04' : 'var(--bad)'}">${f0(m.inSla)}%</td></tr>`).join('');
+  $('dims').innerHTML = `
+    <div class="card"><h4>维度 1：处理时长 <small>找出慢在哪里</small></h4>
+      <div class="chart-box">${hbars(s.buckets.map((b) => ({ label: b.name.split(' ')[0], value: b.n, color: b.over ? '#ea580c' : '#1e4a78' })), ' 单')}</div>
+      <table class="table"><tr><th>区间</th><th>单量</th><th>占比</th><th>平均</th></tr>${bucketRows}</table>
+      <div class="insight">${esc(ins.duration)}</div></div>
+    <div class="card"><h4>维度 2：问题类型 <small>前 3 类 ${f0(s.top3Pct)}%</small></h4>
+      <div class="chart-box">${donut(s.cats.slice(0, 6).map((c) => ({ label: c.name, value: c.n })))}</div>
+      <table class="table"><tr><th>分类</th><th>单量</th><th>占比</th><th>超时</th><th>主要产品</th></tr>${catRows}</table>
+      <div class="insight">${esc(ins.type)}</div></div>
+    <div class="card"><h4>维度 3：处理办法 <small>平均时长和 SLA 内完成率</small></h4>
+      <div class="chart-box">${hbars(s.methods.slice(0, 6).map((m) => ({ label: m.name, value: m.avg, color: m.overRate >= 30 ? '#dc2626' : '#1e4a78' })), 'h')}</div>
+      <table class="table"><tr><th>办法</th><th>单量</th><th>平均时长</th><th>SLA 内</th></tr>${mRows}</table>
+      <div class="insight">${esc(ins.method)}</div></div>`;
+
+  // ----- priorities, goals, extra suggestions -----
+  $('kanban').innerHTML = TG.priorities(s).map((p) => `
+    <div class="kcard"><div class="top"><span class="tag tag-${p.level}">${p.level}</span></div>
+      <h5>${esc(p.title)}</h5><p>${esc(p.why)}</p><p class="act">建议：${esc(p.action)}</p>
+      <div class="meta"><span>负责：${esc(p.owner)}</span><span>验收：${esc(p.target)}</span></div></div>`).join('');
+  const g = TG.goals(s);
+  $('goals').innerHTML = g.length ? g.map((x) => `<div class="ba"><div class="big">${esc(x.from)} → <span>${esc(x.to)}</span></div><div class="label">${esc(x.label)}</div><div class="how">假设：${esc(x.how)}</div></div>`).join('') : '<div class="empty">数据太少，暂不推算。</div>';
+  $('extras').innerHTML = TG.suggestions(s).map((x) => `<div class="extra"><h5>${esc(x.title)}</h5><p>${esc(x.text)}</p></div>`).join('');
+}
+
+function showAlert(msg, ok) {
+  const el = $('parseAlert');
+  el.style.display = 'block';
+  el.style.background = ok ? '#f0fdf4' : '#fff7ed';
+  el.style.border = '1px solid ' + (ok ? '#bbf7d0' : '#fed7aa');
+  el.style.color = ok ? '#166534' : '#9a3412';
+  el.innerHTML = msg;
+}
+
+function load(sheets, name, sample) {
+  const r = TG.readTickets(sheets);
+  if (!r.tickets.length) { showAlert('✗ ' + esc(r.problems.join('；')), false); return false; }
+  all = r.tickets; source = name; isSample = sample;
+  ['fMonth', 'fProduct', 'fHandler'].forEach((id) => { $(id).value = 'all'; });
+  fillFilters();
+  render();
+  if (!sample) showAlert(`✓ 已读取「${esc(r.sheet)}」：${all.length} 单。所有卡片、表格、结论和建议都已按你的数据重新计算。${r.problems.length ? '<br>注意：' + esc(r.problems.join('；')) : ''}`, !r.problems.length);
+  return true;
+}
+
+async function handleFile(file) {
+  if (!/\.xlsx$/i.test(file.name)) { showAlert('请上传 .xlsx 文件（旧版 .xls 请先在 Excel 里另存为 .xlsx）', false); return; }
+  showAlert('正在读取 ' + esc(file.name) + ' …', true);
+  try { load(await XlsxLite.readXlsx(await file.arrayBuffer()), file.name, false); }
+  catch (err) { console.error(err); showAlert('读取失败：' + esc(err.message), false); }
+}
+
+$('fileInput').addEventListener('change', async (e) => { const f = e.target.files[0]; if (f) await handleFile(f); e.target.value = ''; });
+const dz = $('dropZone');
+['dragenter', 'dragover'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add('drag'); }));
+['dragleave', 'drop'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove('drag'); }));
+dz.addEventListener('drop', async (e) => { const f = e.dataTransfer.files[0]; if (f) await handleFile(f); });
+['fMonth', 'fProduct', 'fHandler', 'fSla'].forEach((id) => $(id).addEventListener('change', render));
+$('btnReset').addEventListener('click', () => { load(TG_SAMPLE.sheets, '示例 30 单（虚构）', true); $('parseAlert').style.display = 'none'; });
+$('btnExport').addEventListener('click', () => {
+  const f = { month: $('fMonth').value, product: $('fProduct').value, handler: $('fHandler').value };
+  const rows = TG.filter(all, f);
+  const s = TG.compute(rows, { sla: Number($('fSla').value), all });
+  const blob = new Blob([XlsxLite.writeXlsx(TG.exportSheets(s, rows))], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `工单治理汇总-${TG.ymd(new Date())}.xlsx`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 });
-document.getElementById('fHandler').addEventListener('change',e=>{
-  if(e.target.value==='all') return;
-  alert('演示：已筛选处理人 “'+e.target.value+'” · 真实接入后联动过滤');
-});
+const toTop = $('totop');
+addEventListener('scroll', () => toTop.classList.toggle('on', scrollY > 600), { passive: true });
+toTop.onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
+
+load(TG_SAMPLE.sheets, '示例 30 单（虚构）', true);
 </script>
 </body></html>

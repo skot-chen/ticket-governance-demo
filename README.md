@@ -1,6 +1,6 @@
 # 工单治理工作流 Demo · Ticket Governance Workflow
 
-> **11字段标准化 → 三维度分析（时长/类型/办法）→ 4项KPI → P0/P1/P2优先级矩阵 → PDCA闭环**。基于 2026-08 仿真 30 单（SLA 24h，人均 7.5 单，超时率 33.3%），方法与模板可直接复用到真实工单池。
+> **11字段标准化 → 三维度分析（时长/类型/办法）→ 4项KPI → P0/P1/P2优先级矩阵 → PDCA闭环**。导入任何符合模板的工单表，看板上的每个数字、表格、结论和改进建议都会按你的数据重新计算。自带 30 单虚构示例。
 
 [在线看板 Demo](https://skot-chen.github.io/ticket-governance-demo/dashboard/) · [Excel 模板](template/工单治理模板.xlsx) · [下载 Windows exe](https://github.com/skot-chen/ticket-governance-demo/releases)
 
@@ -11,9 +11,10 @@
 1. **打开在线看板**：访问 [在线地址](https://skot-chen.github.io/ticket-governance-demo/dashboard/)，等待图表加载。
 2. **准备数据**：下载 `data/sample_30.xlsx` 查看示例，或下载 `template/工单治理模板.xlsx` 填入真实工单。
 3. **导入 Excel**：把 Excel 文件拖入看板，或点击上传区域，页面会在浏览器本地读取并计算。
-4. **查看分析**：按月份、产品、处理人筛选，查看 KPI、时长、类型、处理办法和优先级看板。
+4. **查看分析**：按月份、产品、处理人、SLA 阈值（8 / 24 / 48 / 72 小时）筛选，所有内容同步重算。
+5. **导出**：「导出 Excel 汇总」生成总览 / 问题分类 / 处理办法 / 改进建议 / 超时工单 5 个工作表；「导出一页纸 PDF」用浏览器打印。
 
-网页和桌面版需要联网加载 ECharts 与 XLSX CDN 依赖。需要离线运行时，应先将这两个依赖下载到本地并修改页面引用。
+不依赖任何外部库，断网也能用：Excel 读写用自带的 `dashboard/xlsx-lite.js`（浏览器自带的解压功能），图表是自己画的 SVG。只支持 `.xlsx`，旧版 `.xls` 请先另存为 `.xlsx`。
 
 ### 本地运行
 
@@ -51,21 +52,31 @@ git push origin v0.1.0
 
 ```
 ticket-governance-demo/
-├── dashboard/index.html      # 可交互看板（ECharts 5.4.3）
-├── data/sample_30.xlsx       # 30单仿真样例
-├── template/工单治理模板.xlsx # 空模板（下拉+公式）
+├── dashboard/
+│   ├── index.html            # 看板页面（界面）
+│   ├── engine.js             # 计算：读表、KPI、结论、P0/P1/P2、预期效果、导出
+│   ├── xlsx-lite.js          # 零依赖 .xlsx 读写
+│   └── sample.js             # 内置 30 单示例（由 data/sample_30.xlsx 生成）
+├── data/sample_30.xlsx       # 30 单虚构样例
+├── template/工单治理模板.xlsx # 模板
+├── test/                     # node --test 自动测试
 ├── electron/                 # Electron 桌面版与 Windows 打包配置
-├── README.md
-├── README_EN.md
 └── .github/workflows/        # Pages 发布与 Release 构建
+```
+
+### 测试
+
+```bash
+npm test          # 11 项测试：示例数据、日期解析、换数据后内容全部跟着变、筛选、SLA 阈值、导出
+npm run sample    # 修改 data/sample_30.xlsx 后重新生成 dashboard/sample.js
 ```
 
 ## 方法摘要
 
 - **字段标准化（11字段）**：单号/报障人/创建时间/问题描述/产品类型/问题分类/处理办法/Bug单号/完成时间/结单时间/处理人。分类与办法用枚举，Bug 单必填。
-- **总体概况（4 KPI）**：总量 30、环比 +15.4%、人均 7.5、SLA 66.7%（超时 10 单）。
-- **三维度**：时长分段（≤4h/4-12h/12-24h/>24h）揪长尾；类型 TOP-N 定点爆破（性能7+登录6+网络5 占60%）；办法分层沉淀 SOP。
-- **优先级**：P0 根治（性能卡顿/Bug链路）、P1 专项（登录认证）、P2 优化（配置错误）。
+- **4 项 KPI**：单量与负载（人均、日均、峰值、环比）、问题集中度（前 3 类占比）、SLA 与超时（达成率、MTTR、中位数）、办法有效性（可前置自助比例）。
+- **三维度**：时长分段（≤4h / 4-12h / 12-SLA / 超时）找长尾；类型排行找集中点；办法按平均时长和 SLA 内完成率排序。
+- **优先级**：每个分类按「单量占比 × (1+超时率) × (1+研发占比)」打分，前 4 名生成 P0/P1/P2 卡片，附原因、建议动作、负责方和验收目标。
 - **闭环**：PDCA，周会以看板为材料，下月同口径复测验收。
 
 ## GitHub Pages

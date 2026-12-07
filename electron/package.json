@@ -1,6 +1,6 @@
 {
   "name": "ticket-governance-demo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -15,8 +15,11 @@
     "productName": "ticket-governance-demo",
     "extraResources": [
       {
-        "from": "../dashboard/index.html",
-        "to": "dashboard/index.html"
+        "from": "../dashboard",
+        "to": "dashboard",
+        "filter": [
+          "**/*"
+        ]
       },
       {
         "from": "../data/sample_30.xlsx",

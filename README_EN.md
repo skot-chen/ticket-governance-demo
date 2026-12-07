@@ -1,6 +1,6 @@
 # Ticket Governance Workflow Demo
 
-> **11-field standardization → 3-dimension analysis (duration/type/method) → 4 KPIs → P0/P1/P2 matrix → PDCA loop**. Simulated 30 tickets (Aug 2026, SLA 24h, 7.5 per person, 33.3% overdue). Replace with real data.
+> **11-field standardization → 3-dimension analysis (duration/type/method) → 4 KPIs → P0/P1/P2 matrix → PDCA loop**. Import any ticket sheet that follows the template and every number, table, conclusion and suggestion is recalculated from your data. Ships with 30 made-up sample tickets.
 
 [Live Dashboard](https://skot-chen.github.io/ticket-governance-demo/dashboard/) · [Excel Template](template/工单治理模板.xlsx) · [Download Windows exe](https://github.com/skot-chen/ticket-governance-demo/releases)
 
@@ -9,9 +9,12 @@
 1. **Open the dashboard**: visit the [live dashboard](https://skot-chen.github.io/ticket-governance-demo/dashboard/).
 2. **Prepare data**: use `data/sample_30.xlsx` as a sample, or fill in `template/工单治理模板.xlsx` with real tickets.
 3. **Import Excel**: drop an Excel file onto the dashboard or use the upload area. Data is read and processed in your browser.
-4. **Review results**: filter by month, product, and handler, then review KPIs, duration, type, method, and priority views.
+4. **Review results**: filter by month, product, handler and SLA threshold; everything is recalculated.
+5. **Export**: "导出 Excel 汇总" writes a 5-sheet summary workbook; "导出一页纸 PDF" prints a one-page report.
 
-The web dashboard and desktop app load ECharts and XLSX from CDN, so an internet connection is required. Fully offline use requires bundling those two dependencies locally.
+No external libraries, works offline: `.xlsx` files are read and written by the bundled `dashboard/xlsx-lite.js`, and charts are plain SVG. Only `.xlsx` is supported (save old `.xls` files as `.xlsx` first).
+
+Run the tests with `npm test`.
 
 ## Local Run
 
